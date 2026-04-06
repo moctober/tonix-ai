@@ -1,8 +1,8 @@
 # 🎭 Tonix AI - Cartoon Emotion Enhancer
 
-> Transform plain dialogue into emotionally expressive, cartoon-style dialogue using AI
+> Transform plain dialogue into emotionally expressive, cartoon-style dialogue with AI-powered voice output
 
-Built for hackathon with **Gemini 3 Flash** and **React**
+Built for hackathon with **Gemini 3 Flash** and **OpenAI TTS**
 
 🔗 **Live Demo**: https://cartoon-express-2.preview.emergentagent.com
 
@@ -10,24 +10,49 @@ Built for hackathon with **Gemini 3 Flash** and **React**
 
 ## 🌟 What It Does
 
-Tonix AI takes boring, plain text and transforms it into vivid, cartoon-character dialogue with emotional personality!
+Tonix AI takes boring, plain text and transforms it into vivid, cartoon-character dialogue with emotional personality **AND speaks it with emotion-matched voices**!
 
 **Example:**
 - **Input**: "I lost my keys again"
 - **Emotion**: Frustrated 😤
-- **Output**: "GNARGH! Not again! My keys are GONE—vanished into thin, STUPID air!"
+- **Output Text**: "GNARGH! Not again! My keys are GONE—vanished into thin, STUPID air!"
+- **Voice**: Fast, tense voice with frustration (using OpenAI TTS)
 
 ---
 
 ## ✨ Features
 
 - 🎨 **34 Unique Emotions** - Happy, sad, angry, excited, evil, nostalgic, and more!
-- 🤖 **AI-Powered** - Uses Google Gemini 3 Flash for creative dialogue generation
+- 🤖 **AI-Powered Text** - Uses Google Gemini 3 Flash for creative dialogue generation
+- 🎤 **AI-Powered Voice** - Uses OpenAI TTS with emotion-specific voices and speeds
 - 🎭 **Cartoon-Style** - Exaggerated expressions, sound effects, and punctuation
 - ⚡ **Real-Time** - Instant transformations with loading states
 - 🎯 **Smart Prompts** - Emotion-specific prompt engineering for each mood
+- 🎵 **Voice Matching** - Each emotion uses different voice + speed combinations
 - 🔄 **Retry Logic** - Automatic retries with fallback responses
 - 📱 **Responsive UI** - Beautiful gradient design that works on all devices
+
+---
+
+## 🎤 Voice Features
+
+### Emotion-to-Voice Mapping
+
+Each emotion has a unique voice configuration:
+
+| Emotion | Voice | Speed | Effect |
+|---------|-------|-------|--------|
+| Happy 😄 | Shimmer | 1.2x | Bright, cheerful, upbeat |
+| Sad 😢 | Echo | 0.85x | Slow, melancholic, deep |
+| Angry 😡 | Onyx | 1.3x | Deep, aggressive, fast |
+| Excited 🤩 | Nova | 1.4x | Energetic, rapid, enthusiastic |
+| Evil 😈 | Onyx | 0.9x | Deep, menacing, slow |
+| Tired 😴 | Echo | 0.75x | Very slow, dragging |
+| ... and 28 more! | | | |
+
+**9 Available Voices**: alloy, ash, coral, echo, fable, nova, onyx, sage, shimmer
+
+**Speed Range**: 0.75x (very slow) to 1.4x (very fast)
 
 ---
 
@@ -35,13 +60,16 @@ Tonix AI takes boring, plain text and transforms it into vivid, cartoon-characte
 
 ### Backend (FastAPI + Python)
 - **Framework**: FastAPI
-- **AI Integration**: Gemini 3 Flash via `emergentintegrations`
+- **AI Text**: Gemini 3 Flash via `emergentintegrations`
+- **AI Voice**: OpenAI TTS via `emergentintegrations`
 - **Features**:
   - Emotion-specific prompt templates for all 34 emotions
+  - Emotion-to-voice mapping (9 voices, variable speeds)
   - Retry logic with exponential backoff
   - Fallback responses when AI fails
   - Error handling and validation
   - CORS enabled for frontend communication
+  - Base64 audio encoding for easy playback
 
 ### Frontend (React + Tailwind CSS)
 - **Framework**: React
@@ -52,6 +80,8 @@ Tonix AI takes boring, plain text and transforms it into vivid, cartoon-characte
   - Loading states and error handling
   - Smooth animations and transitions
   - Before/after dialogue comparison
+  - **Audio playback with visual feedback**
+  - Auto-play option for generated voices
 
 ---
 
@@ -72,6 +102,9 @@ Tonix AI takes boring, plain text and transforms it into vivid, cartoon-characte
 
 5. **❌ No Error Handling**: No retry logic or fallback
    - ✅ **Fixed**: Implemented 3-retry logic with fallback responses
+
+6. **❌ No TTS Implementation**: Voice button was just a placeholder
+   - ✅ **Fixed**: Integrated OpenAI TTS with emotion-specific voice configurations
 
 ---
 
@@ -158,7 +191,7 @@ curl -X POST http://localhost:8001/api/enhance \
 6. **🚀 Scalable**: Proper backend structure, can easily add TTS later
 
 ### Future Enhancements:
-- 🎤 Add Text-to-Speech with emotion-based voice modulation
+- ✅ ~~Add Text-to-Speech with emotion-based voice modulation~~ **DONE!**
 - 🎮 Character voices (villain, hero, sidekick)
 - 📊 Emotion intensity slider (mild → extreme)
 - 💾 Save favorite dialogues
@@ -169,9 +202,10 @@ curl -X POST http://localhost:8001/api/enhance \
 
 ## 🛠️ Technologies
 
-- **Backend**: FastAPI, Python 3.11, Gemini 3 Flash
+- **Backend**: FastAPI, Python 3.11, Gemini 3 Flash, OpenAI TTS
 - **Frontend**: React, Axios, Tailwind CSS
-- **AI**: Google Gemini via emergentintegrations
+- **AI Text**: Google Gemini via emergentintegrations
+- **AI Voice**: OpenAI TTS via emergentintegrations
 - **Deployment**: Emergent Cloud Platform
 
 ---
@@ -203,19 +237,23 @@ MIT License - Feel free to use for your hackathon projects!
 
 ### Excited 🤩
 **Input**: "This is amazing"  
-**Output**: "HOLY GUACAMOLE! This is—wait for it—ABSOLUTELY, POSITIVELY, TOTAL-AND-COMPLETE MAGIC!!! *Zap!* *Pow!* *Bazinga!*"
+**Output**: "HOLY GUACAMOLE! This is—wait for it—ABSOLUTELY, POSITIVELY, TOTAL-AND-COMPLETE MAGIC!!! *Zap!* *Pow!* *Bazinga!*"  
+**Voice**: Nova voice at 1.4x speed (energetic, rapid)
 
-### Skeptical 🤨
-**Input**: "I don't believe you"  
-**Output**: "*Riiiight.* And I'm the King of Mars! You expect me to buy that load of baloney without a receipt?!"
+### Sad 😢
+**Input**: "I miss you"  
+**Output**: "My heart... it's just a hollow little echo chamber without you here... *sigh*... everything is just... gray."  
+**Voice**: Echo voice at 0.85x speed (slow, melancholic)
 
 ### Evil 😈
-**Input**: "That was fun"  
-**Output**: "*Mwahahahahaha!* Oh, that was absolutely... **delicious.**"
+**Input**: "My plan worked"  
+**Output**: "*Mu-ha-ha-ha-HAAA!* Every wretched little gear has finally clicked into place... my glorious vision is **COMPLETE!**"  
+**Voice**: Onyx voice at 0.9x speed (deep, menacing)
 
-### Nostalgic 🥹
-**Input**: "I remember that place"  
-**Output**: "*Sighs...* Oh, that place... it feels like a fuzzy, golden dream from a million years ago! *Sniff.*"
+### Frustrated 😤
+**Input**: "I lost my keys again"  
+**Output**: "GNARGH! Not again! My keys are GONE—vanished into thin, STUPID air!"  
+**Voice**: Fable voice at 1.2x speed (tense, fast)
 
 ---
 

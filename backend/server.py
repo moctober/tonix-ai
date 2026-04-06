@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.responses import Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -10,7 +11,9 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import asyncio
+import base64
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from emergentintegrations.llm.openai import OpenAITextToSpeech
 
 
 ROOT_DIR = Path(__file__).parent
@@ -51,6 +54,7 @@ class EnhanceResponse(BaseModel):
     emotion: str
     success: bool
     error: Optional[str] = None
+    audio_base64: Optional[str] = None  # Base64 encoded audio
 
 
 # Emotion-specific prompt templates for cartoon-style enhancement
@@ -92,6 +96,46 @@ EMOTION_PROMPTS = {
 }
 
 
+# Emotion-to-voice mapping for TTS
+# Each emotion gets a voice + speed combination for best effect
+EMOTION_VOICE_CONFIG = {
+    "happy": {"voice": "shimmer", "speed": 1.2},
+    "sad": {"voice": "echo", "speed": 0.85},
+    "angry": {"voice": "onyx", "speed": 1.3},
+    "fear": {"voice": "nova", "speed": 1.4},
+    "surprise": {"voice": "nova", "speed": 1.3},
+    "disgust": {"voice": "fable", "speed": 0.9},
+    "love": {"voice": "shimmer", "speed": 0.95},
+    "excited": {"voice": "nova", "speed": 1.4},
+    "proud": {"voice": "onyx", "speed": 1.0},
+    "grateful": {"voice": "shimmer", "speed": 0.95},
+    "hopeful": {"voice": "coral", "speed": 1.0},
+    "calm": {"voice": "echo", "speed": 0.8},
+    "relieved": {"voice": "coral", "speed": 0.9},
+    "lonely": {"voice": "echo", "speed": 0.85},
+    "anxious": {"voice": "nova", "speed": 1.3},
+    "frustrated": {"voice": "fable", "speed": 1.2},
+    "guilty": {"voice": "sage", "speed": 0.9},
+    "jealous": {"voice": "fable", "speed": 1.0},
+    "disappointed": {"voice": "sage", "speed": 0.9},
+    "embarrassed": {"voice": "coral", "speed": 1.1},
+    "tired": {"voice": "echo", "speed": 0.75},
+    "confused": {"voice": "alloy", "speed": 1.0},
+    "curious": {"voice": "nova", "speed": 1.2},
+    "shocked": {"voice": "nova", "speed": 1.4},
+    "overwhelmed": {"voice": "fable", "speed": 1.3},
+    "nostalgic": {"voice": "echo", "speed": 0.85},
+    "skeptical": {"voice": "sage", "speed": 0.95},
+    "awkward": {"voice": "coral", "speed": 1.1},
+    "mischievous": {"voice": "fable", "speed": 1.1},
+    "evil": {"voice": "onyx", "speed": 0.9},
+    "silly": {"voice": "shimmer", "speed": 1.3},
+    "sarcastic": {"voice": "sage", "speed": 1.0},
+    "bored": {"voice": "echo", "speed": 0.8},
+    "cool": {"voice": "onyx", "speed": 0.95}
+}
+
+
 # Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
@@ -102,6 +146,7 @@ async def root():
 async def enhance_dialogue(request: EnhanceRequest):
     """
     Enhance plain dialogue with cartoon-style emotional expression using Gemini AI
+    and generate audio with emotion-based voice
     """
     try:
         text = request.text.strip()
@@ -142,10 +187,19 @@ Rules:
         # Initialize Gemini chat with retry logic
         enhanced_text = await call_gemini_with_retry(system_prompt, user_prompt)
         
+        # Generate audio with emotion-based voice
+        audio_base64 = None
+        try:
+            audio_base64 = await generate_emotional_audio(enhanced_text, emotion)
+        except Exception as e:
+            logger.warning(f"Audio generation failed: {str(e)}")
+            # Continue without audio - not critical
+        
         return EnhanceResponse(
             enhanced_dialogue=enhanced_text,
             emotion=emotion,
-            success=True
+            success=True,
+            audio_base64=audio_base64
         )
         
     except HTTPException:
@@ -197,6 +251,46 @@ async def call_gemini_with_retry(system_prompt: str, user_prompt: str, max_retri
             await asyncio.sleep(1)  # Wait 1 second before retry
     
     raise Exception("Failed to get response from Gemini")
+
+
+async def generate_emotional_audio(text: str, emotion: str, max_retries: int = 2) -> str:
+    """
+    Generate audio from text with emotion-based voice configuration
+    Returns base64 encoded MP3 audio
+    """
+    api_key = os.getenv("EMERGENT_LLM_KEY")
+    
+    if not api_key:
+        raise Exception("No API key found for TTS")
+    
+    # Get emotion-specific voice configuration
+    voice_config = EMOTION_VOICE_CONFIG.get(emotion, {"voice": "alloy", "speed": 1.0})
+    
+    for attempt in range(max_retries):
+        try:
+            # Initialize TTS
+            tts = OpenAITextToSpeech(api_key=api_key)
+            
+            # Clean text for TTS (remove excessive punctuation that might break)
+            clean_text = text.replace("*", "").replace("~", "")
+            
+            # Generate audio with emotion-based voice
+            audio_base64 = await tts.generate_speech_base64(
+                text=clean_text,
+                model="tts-1",  # Standard quality for speed
+                voice=voice_config["voice"],
+                speed=voice_config["speed"]
+            )
+            
+            return audio_base64
+            
+        except Exception as e:
+            logger.warning(f"TTS attempt {attempt + 1} failed: {str(e)}")
+            if attempt == max_retries - 1:
+                raise Exception(f"TTS generation failed: {str(e)}")
+            await asyncio.sleep(0.5)
+    
+    raise Exception("Failed to generate audio")
 
 
 def simple_enhance(text: str, emotion: str) -> str:

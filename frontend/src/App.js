@@ -50,6 +50,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
 
   const selectEmotion = (emotion) => {
     setSelectedEmotion(emotion);
@@ -80,8 +81,14 @@ function App() {
         enhanced: response.data.enhanced_dialogue,
         emotion: selectedEmotion,
         success: response.data.success,
-        error: response.data.error
+        error: response.data.error,
+        audioBase64: response.data.audio_base64
       });
+      
+      // Auto-play audio if available
+      if (response.data.audio_base64) {
+        setTimeout(() => playAudio(response.data.audio_base64), 500);
+      }
     } catch (e) {
       console.error("Enhancement error:", e);
       setError(
@@ -91,6 +98,22 @@ function App() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const playAudio = (audioBase64) => {
+    if (!audioBase64) return;
+    
+    setAudioPlaying(true);
+    const audio = new Audio(`data:audio/mp3;base64,${audioBase64}`);
+    audio.onended = () => setAudioPlaying(false);
+    audio.onerror = () => {
+      setAudioPlaying(false);
+      console.error("Audio playback failed");
+    };
+    audio.play().catch(e => {
+      setAudioPlaying(false);
+      console.error("Audio play error:", e);
+    });
   };
 
   const resetForm = () => {
@@ -239,6 +262,27 @@ function App() {
             </div>
 
             <div className="flex gap-4">
+              {result.audioBase64 && (
+                <button 
+                  data-testid="play-voice-button"
+                  onClick={() => playAudio(result.audioBase64)}
+                  disabled={audioPlaying}
+                  className="flex-1 bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-700 hover:to-emerald-600 disabled:from-zinc-700 disabled:to-zinc-600 py-4 rounded-2xl font-medium transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2"
+                >
+                  {audioPlaying ? (
+                    <>
+                      <span className="animate-pulse">🔊</span>
+                      <span>Playing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>🔊</span>
+                      <span>Play Voice</span>
+                    </>
+                  )}
+                </button>
+              )}
+              
               <button 
                 data-testid="try-another-button"
                 onClick={resetForm}
